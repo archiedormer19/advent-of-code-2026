@@ -1,6 +1,7 @@
 import os
 import json
 import urllib.request
+import time
 
 # Values passed in from the workflow
 TOKEN = os.environ["GITHUB_TOKEN"]          # GitHub's automatic password
@@ -12,15 +13,27 @@ PR = os.environ["PR_NUMBER"]
 
 def send(url, key, data=None, accept="application/json"):
     """Send a request. GET if no data, POST if data.
-    `key` is the password for whichever service we're talking to."""
+    Retries up to 3 times if the server is busy."""
     req = urllib.request.Request(url, method="POST" if data else "GET")
     req.add_header("Authorization", f"Bearer {key}")
     req.add_header("Accept", accept)
     if data:
         req.data = json.dumps(data).encode()
         req.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(req) as response:
-        return response.read().decode()
+
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req) as response:
+                return response.read().decode()
+        except urllib.error.HTTPError as e:
+            busy = e.code in (429, 500, 503)
+            if busy and attempt < 2:
+                print(f"Server busy ({e.code}), retrying in 20 seconds...")
+                time.sleep(20)
+            else:
+                print(f"Request to {url} failed with {e.code}:")
+                print(e.read().decode())
+                raise
 
 
 # 1. Get the PR's changes from GitHub
