@@ -1,6 +1,7 @@
 import os
 import json
 import urllib.request
+import subprocess
 
 # The three values passed in from the workflow's env:
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -29,7 +30,8 @@ diff = call(
 diff = diff[:20000]  
 
 
-reply = call("https://models.github.ai/inference/chat/completions", {
+# 2. Ask the AI to review it (using curl, as in GitHub's own docs)
+request_body = json.dumps({
     "model": "openai/gpt-4.1-mini",
     "messages": [
         {"role": "system", "content":
@@ -38,10 +40,28 @@ reply = call("https://models.github.ai/inference/chat/completions", {
             "mention file names. If it looks fine, say so."},
         {"role": "user", "content": diff},
     ],
-}, accept="application/json")                     
+})
 
-print("Diff length:", len(diff))                  
-print("AI raw reply:", repr(reply[:500]))           
+result = subprocess.run(
+    [
+        "curl", "-sS", "-L", "-X", "POST",
+        "https://models.github.ai/inference/chat/completions",
+        "-H", "Accept: application/vnd.github+json",
+        "-H", f"Authorization: Bearer {TOKEN}",
+        "-H", "X-GitHub-Api-Version: 2022-11-28",
+        "-H", "Content-Type: application/json",
+        "-d", request_body,
+    ],
+    capture_output=True,
+    text=True,
+)
+reply = result.stdout
+
+print("Diff length:", len(diff))
+print("AI raw reply:", repr(reply[:500]))
+if result.stderr:
+    print("curl error:", result.stderr)
+
 review = json.loads(reply)["choices"][0]["message"]["content"]
 
 
