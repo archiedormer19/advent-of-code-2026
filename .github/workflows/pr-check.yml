@@ -1,5 +1,4 @@
-name: PR checker
-
+name: PR Checker
 
 on:
   pull_request:
@@ -11,16 +10,34 @@ permissions:
   issues: write
   models: read
 
-
 jobs:
   review:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Run reviewer
+      - name: Get the PR diff
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python3 .github/agent/review.py
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr diff ${{ github.event.pull_request.number }} --repo ${{ github.repository }} > diff.txt
+          head -c 20000 diff.txt > diff_short.txt
+          echo "Diff size: $(wc -c < diff.txt) characters"
+
+      - name: Ask the AI to review it
+        id: ai
+        uses: actions/ai-inference@v1
+        with:
+          model: openai/gpt-4.1-mini
+          max-tokens: 1000
+          system-prompt: |
+            You are a code reviewer. Point out bugs, security problems
+            and missing tests in this diff. Be short and specific,
+            mention file names. If it looks fine, say so.
+          prompt-file: diff_short.txt
+
+      - name: Post the review on the PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESPONSE_FILE: ${{ steps.ai.outputs.response-file }}
+        run: |
+          { echo "## 🤖 PR Review"; echo; cat "$RESPONSE_FILE"; } > comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file comment.md
