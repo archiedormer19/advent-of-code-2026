@@ -1,0 +1,26 @@
+name: PR checker
+
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permisions:
+  contents: read
+  pull-requests: write
+  issues: write
+  models: write
+
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run reviewer
+        env:
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            REPO: advent-of-code-2026
+            PR_NUMBER: ${{ github.event.pull_request.number }}
+            run: python3 .github/agent.py
