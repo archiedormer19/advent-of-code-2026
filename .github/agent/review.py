@@ -9,15 +9,17 @@ PR = os.environ["PR_NUMBER"]
 
 
 def call(url, data=None, accept="application/vnd.github+json"):
+    """Send a request to GitHub. GET if no data, POST if data."""
     req = urllib.request.Request(url, method="POST" if data else "GET")
     req.add_header("Authorization", f"Bearer {TOKEN}")
     req.add_header("Accept", accept)
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")      # ← NEW
     if data:
         req.data = json.dumps(data).encode()
         req.add_header("Content-Type", "application/json")
     with urllib.request.urlopen(req) as response:
+        print("Status:", response.status, "| Final URL:", response.geturl())   # ← NEW
         return response.read().decode()
-
 
 # 1. Get the PR's changes (the "diff")
 diff = call(
