@@ -5,11 +5,11 @@ on:
   pull_request:
     types: [opened, synchronize]
 
-permisions:
+permissions:
   contents: read
   pull-requests: write
   issues: write
-  models: write
+  models: read
 
 
 jobs:
@@ -20,7 +20,7 @@ jobs:
 
       - name: Run reviewer
         env:
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-            REPO: advent-of-code-2026
-            PR_NUMBER: ${{ github.event.pull_request.number }}
-            run: python3 .github/agent.py
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 .github/agent/review.py
