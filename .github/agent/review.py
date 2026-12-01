@@ -24,9 +24,9 @@ diff = call(
     f"https://api.github.com/repos/{REPO}/pulls/{PR}",
     accept="application/vnd.github.diff",
 )
-diff = diff[:20000]  # free tier only accepts small inputs, so cut it short
+diff = diff[:20000]  
 
-# 2. Ask the AI to review it
+
 reply = call("https://models.github.ai/inference/chat/completions", {
     "model": "openai/gpt-4.1-mini",
     "messages": [
@@ -36,10 +36,13 @@ reply = call("https://models.github.ai/inference/chat/completions", {
             "mention file names. If it looks fine, say so."},
         {"role": "user", "content": diff},
     ],
-})
+}, accept="application/json")                     
+
+print("Diff length:", len(diff))                  
+print("AI raw reply:", repr(reply[:500]))           
 review = json.loads(reply)["choices"][0]["message"]["content"]
 
-# 3. Post the review as a comment on the PR
+
 call(
     f"https://api.github.com/repos/{REPO}/issues/{PR}/comments",
     {"body": "## 🤖 PR Review\n\n" + review},
