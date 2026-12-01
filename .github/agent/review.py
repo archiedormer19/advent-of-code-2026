@@ -36,7 +36,7 @@ reply = send(
     "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     GEMINI_KEY,
     {
-        "model": "gemini-x.x-flash-lite",
+        "model": "gemini-3.8-flash",
         "messages": [
             {"role": "system", "content":
                 "You are a code reviewer. Point out bugs, security problems "
